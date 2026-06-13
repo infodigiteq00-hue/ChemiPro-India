@@ -28,6 +28,7 @@ const Index = () => {
     deleteOrder,
     addDispatch,
     dismissAlert,
+    createClient,
   } = useDashboardData();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -254,6 +255,7 @@ const Index = () => {
             <ReorderPredictions
               clientHistories={clientHistories}
               onClientClick={handleViewClientHistory}
+              onCreateClient={createClient}
             />
           </TabsContent>
         </Tabs>

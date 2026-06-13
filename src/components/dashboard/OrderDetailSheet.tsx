@@ -41,37 +41,46 @@ export const OrderDetailSheet = ({ order, isOpen, onClose, onViewClientHistory, 
       />
       
       {/* Sheet */}
-      <div className="fixed right-0 top-0 h-full w-full sm:max-w-lg bg-card border-l shadow-2xl z-50 animate-slide-up overflow-y-auto">
-        <div className="sticky top-0 bg-gradient-to-r from-primary/5 to-accent/5 z-10 border-b">
+      <div className="fixed right-0 top-0 z-50 flex h-full w-full min-h-0 flex-col bg-card border-l shadow-2xl sm:max-w-lg animate-fade-in">
+        {/* Header — fixed height, does not scroll with body */}
+        <div className="shrink-0 border-b bg-gradient-to-r from-primary/5 to-accent/5">
           <div className="flex items-start justify-between gap-3 p-4">
-            <div className="flex-1 min-w-0 pr-2">
+            <div className="min-w-0 flex-1 pr-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-bold truncate">{order.poNumber}</h2>
-                <StatusBadge status={order.status} />
+                <h2 className="text-lg font-bold leading-tight sm:text-xl">{order.poNumber}</h2>
+                <StatusBadge status={order.status} className="shrink-0" />
               </div>
-              <p className="text-sm text-muted-foreground mt-0.5">Order Details</p>
+              <p className="mt-1 text-sm text-muted-foreground">Order Details</p>
             </div>
-            <Button variant="ghost" size="icon" onClick={onClose} className="hover:bg-background/50 shrink-0">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClose}
+              className="shrink-0 hover:bg-background/50"
+              aria-label="Close order details"
+            >
               <X className="h-4 w-4" />
             </Button>
           </div>
         </div>
 
-        <div className="p-4 space-y-6">
+        {/* Scrollable content */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="space-y-6 p-4">
           {/* Audit Info */}
           <AuditBadge audit={order.audit} />
 
           {/* Client Info */}
-          <Card className="bg-gradient-to-br from-secondary/10 to-secondary/5 border-secondary/20">
+          <Card className="overflow-hidden border-secondary/20 bg-gradient-to-br from-secondary/10 to-secondary/5">
             <CardContent className="p-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-secondary to-secondary/80 flex items-center justify-center shadow-lg shadow-secondary/25 shrink-0">
+              <div className="flex flex-col gap-3">
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-secondary to-secondary/80 shadow-lg shadow-secondary/25">
                     <User className="h-5 w-5 text-secondary-foreground" />
                   </div>
-                  <div className="min-w-0">
-                    <p className="font-semibold truncate">{order.clientName}</p>
-                    <p className="text-sm text-muted-foreground">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold leading-snug break-words">{order.clientName}</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
                       Ordered on {format(parseISO(order.orderDate), 'dd MMM yyyy')}
                     </p>
                   </div>
@@ -80,7 +89,7 @@ export const OrderDetailSheet = ({ order, isOpen, onClose, onViewClientHistory, 
                   variant="outline"
                   size="sm"
                   onClick={() => onViewClientHistory(order.clientName)}
-                  className="border-secondary/30 hover:bg-secondary/10 w-full sm:w-auto shrink-0"
+                  className="w-full shrink-0 border-secondary/30 hover:bg-secondary/10 sm:w-auto sm:self-start"
                 >
                   View History
                 </Button>
@@ -220,6 +229,7 @@ export const OrderDetailSheet = ({ order, isOpen, onClose, onViewClientHistory, 
               </div>
             </>
           )}
+        </div>
         </div>
       </div>
     </>

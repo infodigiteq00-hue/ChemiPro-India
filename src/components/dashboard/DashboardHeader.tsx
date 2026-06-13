@@ -1,4 +1,5 @@
 import { FlaskConical, Bell, Settings, User, Sparkles, AlertTriangle, AlertCircle, X, LogOut } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -30,6 +31,7 @@ export const DashboardHeader = ({
   onDismissAlert,
   onViewOrder,
 }: DashboardHeaderProps) => {
+  const [alertsOpen, setAlertsOpen] = useState(false);
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -80,7 +82,7 @@ export const DashboardHeader = ({
 
           {/* Actions */}
           <div className="flex items-center gap-2">
-            <Popover>
+            <Popover open={alertsOpen} onOpenChange={setAlertsOpen}>
               <PopoverTrigger asChild>
             <Button variant="ghost" size="icon" className="relative hover:bg-primary/10">
               <Bell className="h-4 w-4" />
@@ -163,6 +165,7 @@ export const DashboardHeader = ({
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       onViewOrder(alert.poNumber);
+                                      setAlertsOpen(false);
                                     }}
                                   >
                                     View

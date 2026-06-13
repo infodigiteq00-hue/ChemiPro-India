@@ -16,15 +16,21 @@ import { toast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { buildReorderEmail } from '@/lib/reorderEmail';
 import { ReorderEmailDialog } from '@/components/dashboard/ReorderEmailDialog';
+import type { NewClientInput } from '@/services/dataService';
 
 interface ReorderPredictionsProps {
   clientHistories: ClientHistory[];
   onClientClick?: (clientName: string) => void;
+  onCreateClient?: (input: NewClientInput) => Promise<void>;
 }
 
 type FilterType = 'this-week' | '15-days' | 'this-month' | '60-days' | 'custom';
 
-const ReorderPredictions: React.FC<ReorderPredictionsProps> = ({ clientHistories, onClientClick }) => {
+const ReorderPredictions: React.FC<ReorderPredictionsProps> = ({
+  clientHistories,
+  onClientClick,
+  onCreateClient,
+}) => {
   const isMobile = useIsMobile();
   const [filter, setFilter] = useState<FilterType>('this-month');
   const [customDateRange, setCustomDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({
@@ -36,6 +42,7 @@ const ReorderPredictions: React.FC<ReorderPredictionsProps> = ({ clientHistories
   const [remindersRemoved, setRemindersRemoved] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<string>('all');
   const [isAddClientOpen, setIsAddClientOpen] = useState(false);
+  const [isAddingClient, setIsAddingClient] = useState(false);
   const [emailDialogClient, setEmailDialogClient] = useState<
     (ClientHistory & { predictedDate: Date; daysUntil: number; isOverdue: boolean }) | null
   >(null);
@@ -401,7 +408,7 @@ const ReorderPredictions: React.FC<ReorderPredictionsProps> = ({ clientHistories
                     Add a new client with their requirements to track reorder forecasts
                   </DialogDescription>
                 </DialogHeader>
-                <form onSubmit={(e) => {
+                <form onSubmit={async (e) => {
                   e.preventDefault();
                   if (!newClientData.clientName || !newClientData.productName || !newClientData.avgQuantity || !newClientData.avgPrice || !newClientData.avgInterval || !newClientData.predictedReorderDate) {
                     toast({
@@ -411,22 +418,56 @@ const ReorderPredictions: React.FC<ReorderPredictionsProps> = ({ clientHistories
                     });
                     return;
                   }
-                  
-                  toast({
-                    title: "Client added",
-                    description: `${newClientData.clientName} has been added successfully`,
-                  });
-                  
-                  setNewClientData({
-                    clientName: '',
-                    productName: '',
-                    avgQuantity: '',
-                    avgPrice: '',
-                    avgInterval: '',
-                    lastOrderDate: new Date().toISOString().split('T')[0],
-                    predictedReorderDate: '',
-                  });
-                  setIsAddClientOpen(false);
+
+                  if (!onCreateClient) {
+                    toast({
+                      title: "Cannot add client",
+                      description: "Save is not available. Please refresh the page.",
+                      variant: "destructive",
+                    });
+                    return;
+                  }
+
+                  setIsAddingClient(true);
+                  try {
+                    await onCreateClient({
+                      clientName: newClientData.clientName.trim(),
+                      productName: newClientData.productName.trim(),
+                      avgQuantity: parseFloat(newClientData.avgQuantity),
+                      avgPrice: parseFloat(newClientData.avgPrice),
+                      avgInterval: parseInt(newClientData.avgInterval, 10),
+                      lastOrderDate: newClientData.lastOrderDate,
+                      predictedReorderDate: newClientData.predictedReorderDate,
+                    });
+
+                    toast({
+                      title: "Client added",
+                      description: `${newClientData.clientName} has been added successfully`,
+                    });
+
+                    setNewClientData({
+                      clientName: '',
+                      productName: '',
+                      avgQuantity: '',
+                      avgPrice: '',
+                      avgInterval: '',
+                      lastOrderDate: new Date().toISOString().split('T')[0],
+                      predictedReorderDate: '',
+                    });
+                    setIsAddClientOpen(false);
+                  } catch (err) {
+                    const message = err instanceof Error ? err.message : 'Please try again.';
+                    const isDuplicate = message.toLowerCase().includes('duplicate') || message.includes('clients_name_unique');
+                    toast({
+                      title: isDuplicate ? 'Client already exists' : 'Could not add client',
+                      description: isDuplicate
+                        ? 'A client with this name already exists.'
+                        : message,
+                      variant: 'destructive',
+                    });
+                  } finally {
+                    setIsAddingClient(false);
+                  }
                 }} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="clientName">Client Name *</Label>
@@ -520,8 +561,8 @@ const ReorderPredictions: React.FC<ReorderPredictionsProps> = ({ clientHistories
                     >
                       Cancel
                     </Button>
-                    <Button type="submit">
-                      Add Client
+                    <Button type="submit" disabled={isAddingClient}>
+                      {isAddingClient ? 'Adding…' : 'Add Client'}
                     </Button>
                   </div>
                 </form>
